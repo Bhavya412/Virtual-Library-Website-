@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rent Book</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+
+        header {
+            background-color: #333;
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        header .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        header nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-weight: bold;
+            transition: color 0.3s;
+        }
+
+        header nav a:hover {
+            color: #f0c040;
+        }
+
+        h1, h2, h3 {
+            color: #333;
+        }
+
+        .book-details,
+        .reviews-section {
+            margin-top: 30px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            background-color: white;
+        }
+
+        .book-details img {
+            max-width: 150px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .rented-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border-bottom: 1px solid #ddd;
+            padding: 10px 0;
+        }
+
+        .rented-item img {
+            width: 60px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            resize: vertical;
+        }
+
+        select,
+        button {
+            padding: 8px 12px;
+            margin-top: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .confirm-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .clear-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .clear-btn:hover {
+            background-color: #c82333;
+        }
+
+        .confirm-btn:hover {
+            background-color: #218838;
+        }
+
+        .reviews-section {
+            margin-top: 30px;
+        }
+
+        .reviews-section .review-item {
+            border-top: 1px solid #ccc;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+
+        .rented-books-section {
+            margin-top: 50px;
+        }
+
+        .rented-books-section h2 {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <h1>📚 Virtual Library</h1>
+            <nav>
+                <a href="home.html">Home</a>
+                <a href="books.html">Books</a>
+                <a href="rent.html">Rent</a>
+                <a href="about.html">About</a>
+                <a href="profile.html">Profile</a>
+                <a href="logout.html">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <h1>📝 Book Rent Summary</h1>
+
+    <div class="book-details" id="bookDetails">
+        <h2>Selected Book</h2>
+        <div id="selectedBook">Loading book details...</div>
+        <button class="confirm-btn" onclick="confirmRent()">Confirm Rent Now</button>
+    </div>
+
+    <div class="reviews-section" id="reviewsContainer">
+        <h2>📢 User Reviews</h2>
+        <div id="reviewsContent">No reviews yet.</div>
+
+        <h3>✍ Write a Review</h3>
+        <textarea id="reviewText" rows="4" placeholder="Write your review here..."></textarea><br>
+        <label for="rating">Rating:</label>
+        <select id="rating">
+            <option value="5">⭐⭐⭐⭐⭐</option>
+            <option value="4">⭐⭐⭐⭐</option>
+            <option value="3">⭐⭐⭐</option>
+            <option value="2">⭐⭐</option>
+            <option value="1">⭐</option>
+        </select><br>
+        <button onclick="submitReview()">Submit Review</button>
+    </div>
+
+    <div class="rented-books-section" id="rentedBooksSection">
+        <h2>📖 Previously Rented Books</h2>
+        <div id="rentedBooksList">No rented books yet.</div>
+    </div>
+
+    <script>
+        function getParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return {
+                title: urlParams.get("title"),
+                author: urlParams.get("author"),
+                description: urlParams.get("description"),
+                image: urlParams.get("image"),
+                price: urlParams.get("price")
+            };
+        }
+
+        function saveToRentedBooks(book) {
+            let rentedBooks = JSON.parse(localStorage.getItem("rentedBooks")) || [];
+            book.rentedOn = new Date().toLocaleDateString();
+            rentedBooks.push(book);
+            localStorage.setItem("rentedBooks", JSON.stringify(rentedBooks));
+            displayRentedBooks();
+        }
+
+        function displayRentedBooks() {
+            const rentedBooks = JSON.parse(localStorage.getItem("rentedBooks")) || [];
+            const rentedBooksList = document.getElementById("rentedBooksList");
+            rentedBooksList.innerHTML = "";
+
+            if (rentedBooks.length === 0) {
+                rentedBooksList.textContent = "No rented books yet.";
+                return;
+            }
+
+            rentedBooks.forEach(book => {
+                rentedBooksList.innerHTML += `
+                    <div class="rented-item">
+                        <img src="${book.image}" alt="${book.title}">
+                        <div>
+                            <h3>${book.title}</h3>
+                            <p><strong>Author:</strong> ${book.author}</p>
+                            <p><strong>Rented On:</strong> ${book.rentedOn}</p>
+                            <button onclick="showReviewOption('${book.title}')">Write Review</button>
+                            <div id="reviewForm_${book.title}" style="display: none;">
+                                <textarea id="reviewText_${book.title}" rows="4" placeholder="Write your review here..."></textarea><br>
+                                <label for="rating_${book.title}">Rating:</label>
+                                <select id="rating_${book.title}">
+                                    <option value="5">⭐⭐⭐⭐⭐</option>
+                                    <option value="4">⭐⭐⭐⭐</option>
+                                    <option value="3">⭐⭐⭐</option>
+                                    <option value="2">⭐⭐</option>
+                                    <option value="1">⭐</option>
+                                </select><br>
+                                <button onclick="submitReviewForRentedBook('${book.title}')">Submit Review</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function displayReviews(title) {
+            const reviewKey = `reviews_${title.replace(/\s+/g, "_")}`;
+            const reviews = JSON.parse(localStorage.getItem(reviewKey)) || [];
+            const container = document.getElementById("reviewsContent");
+            container.innerHTML = "";
+
+            if (reviews.length === 0) {
+                container.textContent = "No reviews yet.";
+                return;
+            }
+
+            reviews.forEach(r => {
+                container.innerHTML += `
+                    <div class="review-item">
+                        <strong>Rating:</strong> ${"⭐".repeat(r.rating)}<br>
+                        <em>${r.review}</em>
+                    </div>
+                `;
+            });
+        }
+
+        function submitReview() {
+            const reviewText = document.getElementById("reviewText").value.trim();
+            const rating = parseInt(document.getElementById("rating").value);
+            const book = getParams();
+            const reviewKey = `reviews_${book.title.replace(/\s+/g, "_")}`;
+
+            if (!reviewText) {
+                alert("Please write a review before submitting.");
+                return;
+            }
+
+            const newReview = { review: reviewText, rating: rating };
+            const reviews = JSON.parse(localStorage.getItem(reviewKey)) || [];
+            reviews.push(newReview);
+            localStorage.setItem(reviewKey, JSON.stringify(reviews));
+
+            document.getElementById("reviewText").value = "";
+            displayReviews(book.title);
+        }
+
+        function showReviewOption(bookTitle) {
+            const reviewForm = document.getElementById(`reviewForm_${bookTitle}`);
+            reviewForm.style.display = reviewForm.style.display === "none" ? "block" : "none";
+        }
+
+        function submitReviewForRentedBook(bookTitle) {
+            const reviewText = document.getElementById(`reviewText_${bookTitle}`).value.trim();
+            const rating = parseInt(document.getElementById(`rating_${bookTitle}`).value);
+            const reviewKey = `reviews_${bookTitle.replace(/\s+/g, "_")}`;
+
+            if (!reviewText) {
+                alert("Please write a review before submitting.");
+                return;
+            }
+
+            const newReview = { review: reviewText, rating: rating };
+            const reviews = JSON.parse(localStorage.getItem(reviewKey)) || [];
+            reviews.push(newReview);
+            localStorage.setItem(reviewKey, JSON.stringify(reviews));
+
+            document.getElementById(`reviewText_${bookTitle}`).value = "";
+            displayReviews(bookTitle);
+        }
+
+        function confirmRent() {
+            const book = getParams();
+
+            if (!book.title) {
+                alert("No book selected. Please select a book to rent.");
+                return;
+            }
+
+            saveToRentedBooks(book);
+            alert(`You have successfully rented "${book.title}"!`);
+        }
+
+        window.onload = function () {
+            const book = getParams();
+
+            if (book.title) {
+                document.getElementById("selectedBook").innerHTML = `
+                    <img src="${book.image}" alt="${book.title}">
+                    <h3>${book.title}</h3>
+                    <p><strong>Author:</strong> ${book.author}</p>
+                    <p><strong>Description:</strong> ${book.description}</p>
+                    <p><strong>Price:</strong> ₹${book.price}</p>
+                `;
+                displayReviews(book.title);
+            } else {
+                document.getElementById("selectedBook").innerText = "No book data found.";
+            }
+
+            displayRentedBooks();
+        };
+    </script>
+
+</body>
+
+</html>
